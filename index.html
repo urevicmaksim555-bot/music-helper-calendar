@@ -6,52 +6,25 @@
 <title>Календарь праздников</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root {
-    --pink: #ff8fab;
-    --pink-light: #ffc2d1;
-    --pink-bg: #fff0f3;
-    --text: #594157;
-  }
+  :root { --pink: #ff8fab; --pink-light: #ffc2d1; --pink-bg: #fff0f3; --text: #594157; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--pink-bg);
-    color: var(--text);
-    padding: 16px;
-    padding-bottom: 100px;
-  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--pink-bg); color: var(--text); padding: 16px; padding-bottom: 100px; }
   h1 { text-align: center; color: var(--pink); font-size: 22px; margin-bottom: 4px; }
   .subtitle { text-align: center; color: #b08d9f; font-size: 13px; margin-bottom: 18px; }
-  .month-nav {
-    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px;
-    margin-bottom: 14px; scrollbar-width: none;
-  }
+  .month-nav { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 14px; scrollbar-width: none; }
   .month-nav::-webkit-scrollbar { display: none; }
-  .month-btn {
-    flex-shrink: 0; padding: 8px 14px; border-radius: 20px; border: none;
-    background: white; color: var(--text); font-size: 13px; font-weight: 600;
-    cursor: pointer; box-shadow: 0 2px 6px rgba(255,143,171,0.15); transition: all 0.2s;
-  }
+  .month-btn { flex-shrink: 0; padding: 8px 14px; border-radius: 20px; border: none; background: white; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(255,143,171,0.15); transition: all 0.2s; }
   .month-btn.active { background: var(--pink); color: white; }
-  .holiday-card {
-    background: white; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
-    box-shadow: 0 3px 10px rgba(255,143,171,0.12); cursor: pointer;
-    transition: transform 0.15s; border-left: 4px solid var(--pink-light);
-  }
+  .holiday-card { background: white; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 3px 10px rgba(255,143,171,0.12); cursor: pointer; transition: transform 0.15s; border-left: 4px solid var(--pink-light); }
   .holiday-card:active { transform: scale(0.98); }
   .holiday-card.selected { border-left-color: var(--pink); background: #fff5f7; }
   .holiday-date { font-size: 12px; color: var(--pink); font-weight: 700; margin-bottom: 4px; }
   .holiday-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
   .holiday-desc { font-size: 13px; color: #8a7585; line-height: 1.4; }
   .empty { text-align: center; color: #c4a8b5; padding: 40px 20px; font-size: 14px; }
-  .fab {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: var(--pink); color: white; border: none; padding: 14px 28px;
-    border-radius: 30px; font-size: 15px; font-weight: 600;
-    box-shadow: 0 4px 15px rgba(255,143,171,0.4); cursor: pointer;
-    width: calc(100% - 32px); max-width: 340px; display: none;
-  }
+  .fab { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--pink); color: white; border: none; padding: 14px 28px; border-radius: 30px; font-size: 15px; font-weight: 600; box-shadow: 0 4px 15px rgba(255,143,171,0.4); cursor: pointer; width: calc(100% - 32px); max-width: 340px; display: none; }
   .fab:active { opacity: 0.85; }
+  .fab.sent { background: #aaa; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -63,32 +36,30 @@
 
 <script>
 const HOLIDAYS = [
-  {m:1, d:"1 января", n:"Новый год", desc:"Главный зимний праздник, ёлка, Дед Мороз, подарки"},
-  {m:1, d:"7 января", n:"Рождество Христово", desc:"Светлый праздник, колядки, вертеп"},
-  {m:2, d:"23 февраля", n:"День защитника Отечества", desc:"Папы, армия, сила, мужество"},
-  {m:2, d:"февраль-март", n:"Масленица", desc:"Проводы зимы, блины, народные игры (дата плавает)"},
-  {m:3, d:"8 марта", n:"Международный женский день", desc:"Мамы, бабушки, весна, цветы, нежность"},
+  {m:1, d:"1 января", n:"Новый год", desc:"Главный зимний праздник, ёлка, Дед Мороз"},
+  {m:1, d:"7 января", n:"Рождество Христово", desc:"Светлый праздник, колядки"},
+  {m:2, d:"23 февраля", n:"День защитника Отечества", desc:"Папы, армия, мужество"},
+  {m:2, d:"февраль-март", n:"Масленица", desc:"Проводы зимы, блины, игры"},
+  {m:3, d:"8 марта", n:"Международный женский день", desc:"Мамы, бабушки, весна"},
   {m:4, d:"1 апреля", n:"День смеха", desc:"Юмор, шутки, весёлые игры"},
-  {m:4, d:"12 апреля", n:"День космонавтики", desc:"Космос, звёзды, ракеты, Гагарин"},
-  {m:4, d:"22 апреля", n:"День Земли", desc:"Экология, природа, бережное отношение к планете"},
-  {m:5, d:"1 мая", n:"Праздник Весны и Труда", desc:"Весна, труд, первые цветы"},
-  {m:5, d:"9 мая", n:"День Победы", desc:"Память, мир, ветераны, гвоздики"},
-  {m:5, d:"15 мая", n:"Международный день семьи", desc:"Семья, родные, уют, традиции"},
-  {m:6, d:"1 июня", n:"День защиты детей", desc:"Лето, детство, радость, игры на улице"},
-  {m:6, d:"12 июня", n:"День России", desc:"Родина, флаг, берёзки, народные костюмы"},
-  {m:6, d:"конец июня", n:"Выпускной в детском саду", desc:"Прощание с садом, школа впереди"},
-  {m:9, d:"1 сентября", n:"День знаний", desc:"Осень, школа, звонок, первый урок"},
-  {m:10, d:"1 октября", n:"День музыки", desc:"Международный день музыки, концерт для малышей"},
-  {m:10, d:"5 октября", n:"День учителя", desc:"Благодарность педагогам, осенний концерт"},
-  {m:10, d:"октябрь", n:"Золотая осень", desc:"Листопад, урожай, осенние краски (тема месяца)"},
-  {m:11, d:"ноябрь", n:"День матери", desc:"Последнее воскресенье ноября, самый нежный праздник"},
-  {m:11, d:"ноябрь", n:"Осенний бал / Урожай", desc:"Тематический праздник осени"},
-  {m:12, d:"декабрь", n:"Новогодний утренник", desc:"Главный праздник года, ёлка, хоровод"}
+  {m:4, d:"12 апреля", n:"День космонавтики", desc:"Космос, звёзды, Гагарин"},
+  {m:4, d:"22 апреля", n:"День Земли", desc:"Экология, природа"},
+  {m:5, d:"1 мая", n:"Праздник Весны и Труда", desc:"Весна, труд, цветы"},
+  {m:5, d:"9 мая", n:"День Победы", desc:"Память, мир, гвоздики"},
+  {m:5, d:"15 мая", n:"Международный день семьи", desc:"Семья, родные, уют"},
+  {m:6, d:"1 июня", n:"День защиты детей", desc:"Лето, детство, радость"},
+  {m:6, d:"12 июня", n:"День России", desc:"Родина, флаг, берёзки"},
+  {m:6, d:"конец июня", n:"Выпускной в детском саду", desc:"Прощание с садом"},
+  {m:9, d:"1 сентября", n:"День знаний", desc:"Осень, школа, звонок"},
+  {m:10, d:"1 октября", n:"День музыки", desc:"Международный день музыки"},
+  {m:10, d:"5 октября", n:"День учителя", desc:"Благодарность педагогам"},
+  {m:10, d:"октябрь", n:"Золотая осень", desc:"Листопад, урожай"},
+  {m:11, d:"ноябрь", n:"День матери", desc:"Последнее воскресенье ноября"},
+  {m:11, d:"ноябрь", n:"Осенний бал / Урожай", desc:"Тематический праздник"},
+  {m:12, d:"декабрь", n:"Новогодний утренник", desc:"Ёлка, хоровод, подарки"}
 ];
 
-const MONTHS = ["","Январь","Февраль","Март","Апрель","Май","Июнь",
-                "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
-
+const MONTHS = ["","Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
 let currentMonth = new Date().getMonth() + 1;
 let selected = null;
 
@@ -107,41 +78,38 @@ function renderMonths() {
     b.onclick = () => { currentMonth = i; selected = null; update(); };
     nav.appendChild(b);
   }
-  setTimeout(() => {
-    const a = nav.querySelector(".active");
-    if (a) a.scrollIntoView({inline:"center", block:"nearest"});
-  }, 50);
+  setTimeout(() => { const a = nav.querySelector(".active"); if (a) a.scrollIntoView({inline:"center"}); }, 50);
 }
 
 function renderList() {
   const list = document.getElementById("list");
   const items = HOLIDAYS.filter(h => h.m === currentMonth);
-  if (!items.length) {
-    list.innerHTML = '<div class="empty">В этом месяце нет крупных праздников 🌷<br>Выбери другой месяц</div>';
-    return;
-  }
-  list.innerHTML = items.map((h, idx) => `
-    <div class="holiday-card ${selected===h.n?'selected':''}" data-idx="${idx}">
-      <div class="holiday-date">${h.d}</div>
-      <div class="holiday-name">${selected===h.n?'💖 ':''}${h.n}</div>
-      <div class="holiday-desc">${h.desc}</div>
-    </div>`).join("");
-  list.querySelectorAll(".holiday-card").forEach(card => {
-    card.onclick = () => { selected = items[+card.dataset.idx].n; update(); };
-  });
+  if (!items.length) { list.innerHTML = '<div class="empty">В этом месяце нет праздников 🌷</div>'; return; }
+  list.innerHTML = items.map((h, idx) => `<div class="holiday-card ${selected===h.n?'selected':''}" data-idx="${idx}"><div class="holiday-date">${h.d}</div><div class="holiday-name">${selected===h.n?'💖 ':''}${h.n}</div><div class="holiday-desc">${h.desc}</div></div>`).join("");
+  list.querySelectorAll(".holiday-card").forEach(c => { c.onclick = () => { selected = items[+c.dataset.idx].n; update(); }; });
 }
 
 function update() {
   renderMonths(); renderList();
   const btn = document.getElementById("pickBtn");
-  if (selected) { btn.style.display = "block"; btn.textContent = "💖 Подобрать: " + selected; }
+  if (selected) { btn.style.display = "block"; btn.textContent = "💖 Подобрать: " + selected; btn.classList.remove("sent"); }
   else { btn.style.display = "none"; }
 }
 
-document.getElementById("pickBtn").onclick = () => {
+document.getElementById("pickBtn").onclick = function() {
   if (!selected) return;
-  try { tg.sendData(JSON.stringify({action:"calendar_pick", holiday:selected, month:currentMonth})); }
-  catch(e) { alert("Открой это приложение из бота"); }
+  const btn = this;
+  
+  // Отправляем ПРОСТУЮ СТРОКУ, а не JSON
+  try {
+    tg.sendData(selected);
+    btn.classList.add("sent");
+    btn.textContent = "✅ Отправлено!";
+    // Закрываем приложение через секунду
+    setTimeout(() => tg.close(), 1000);
+  } catch(e) {
+    alert("Ошибка: " + e);
+  }
 };
 
 update();
