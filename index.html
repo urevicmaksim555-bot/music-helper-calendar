@@ -4,34 +4,88 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Календарь праздников</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root { --pink: #ff8fab; --pink-light: #ffc2d1; --pink-bg: #fff0f3; --text: #594157; }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--pink-bg); color: var(--text); padding: 16px; padding-bottom: 110px; }
-  h1 { text-align: center; color: var(--pink); font-size: 22px; margin-bottom: 4px; }
-  .subtitle { text-align: center; color: #b08d9f; font-size: 13px; margin-bottom: 18px; }
-  .month-nav { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 14px; scrollbar-width: none; }
-  .month-nav::-webkit-scrollbar { display: none; }
-  .month-btn { flex-shrink: 0; padding: 8px 14px; border-radius: 20px; border: none; background: white; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(255,143,171,0.15); }
-  .month-btn.active { background: var(--pink); color: white; }
-  .holiday-card { background: white; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 3px 10px rgba(255,143,171,0.12); cursor: pointer; border-left: 4px solid var(--pink-light); }
-  .holiday-card.selected { border-left-color: var(--pink); background: #fff5f7; }
-  .holiday-date { font-size: 12px; color: var(--pink); font-weight: 700; margin-bottom: 4px; }
-  .holiday-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
-  .holiday-desc { font-size: 13px; color: #8a7585; line-height: 1.4; }
-  .empty { text-align: center; color: #c4a8b5; padding: 40px 20px; font-size: 14px; }
-  .fab { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--pink); color: white; border: none; padding: 14px 28px; border-radius: 30px; font-size: 15px; font-weight: 600; box-shadow: 0 4px 15px rgba(255,143,171,0.4); cursor: pointer; width: calc(100% - 32px); max-width: 340px; display: none; }
-  .hint { display: none; position: fixed; bottom: 78px; left: 16px; right: 16px; background: #fff; border: 2px solid var(--pink); border-radius: 14px; padding: 10px 14px; font-size: 13px; text-align: center; }
+  :root{
+    --bg:#fff0f3; --surface:#ffffff; --ink:#4a2b3f; --muted:#a8879c;
+    --rose:#ff8fab; --rose-light:#ffc2d1; --rose-deep:#e0447c; --magenta:#d81b7a;
+    --peach:#ffb26b; --leaf:#69a05f; --lav:#b79ced;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scrollbar-width:thin;scrollbar-color:var(--rose) var(--bg)}
+  ::-webkit-scrollbar{width:8px;height:6px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--rose);border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--rose-deep)}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink); padding:18px 16px 120px; min-height:100vh;
+    background:
+      radial-gradient(900px 480px at 15% -10%, #ffd6e0 0%, transparent 60%),
+      radial-gradient(700px 420px at 110% 25%, #ffe8d6 0%, transparent 55%),
+      radial-gradient(600px 500px at 50% 115%, #f3e3ff 0%, transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  .note{position:fixed;pointer-events:none;color:rgba(224,68,124,.14);font-size:34px;animation:drift 11s ease-in-out infinite alternate;z-index:0}
+  @keyframes drift{from{transform:translateY(-12px) rotate(-8deg)}to{transform:translateY(16px) rotate(9deg)}}
+  header,main,.fab,.hint{position:relative;z-index:1}
+  .badge{display:inline-block;background:#ffe1e9;color:var(--rose-deep);font-size:11px;font-weight:700;letter-spacing:.4px;padding:4px 12px;border-radius:20px;margin-bottom:10px}
+  h1{color:var(--rose-deep);font-size:24px;margin-bottom:4px}
+  .subtitle{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .search{width:100%;border:2px solid transparent;background:var(--surface);border-radius:14px;padding:11px 14px;font-size:14px;color:var(--ink);outline:none;box-shadow:0 3px 12px rgba(224,68,124,.10);margin-bottom:14px;transition:border-color .2s}
+  .search:focus{border-color:var(--rose)}
+  .search::placeholder{color:var(--muted)}
+  .month-nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px;scrollbar-width:thin}
+  .month-btn{flex-shrink:0;padding:8px 15px;border-radius:20px;border:none;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(224,68,124,.12);transition:transform .15s;position:relative}
+  .month-btn:active{transform:scale(.94)}
+  .month-btn.active{background:linear-gradient(135deg,var(--rose),var(--magenta));color:#fff}
+  .month-btn.now::after{content:"";position:absolute;top:5px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--peach)}
+  .count{font-size:12px;color:var(--muted);margin:2px 2px 12px}
+  .holiday-card{background:var(--surface);border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(224,68,124,.10);cursor:pointer;border-left:4px solid var(--rose-light);opacity:0;transform:translateY(14px);animation:cardIn .45s cubic-bezier(.2,.7,.3,1) forwards;transition:box-shadow .2s}
+  @keyframes cardIn{to{opacity:1;transform:translateY(0)}}
+  .holiday-card:active{transform:scale(.98)}
+  .holiday-card.selected{border-left-color:var(--magenta);background:#fff5f7;box-shadow:0 0 0 2px var(--rose-deep),0 6px 18px rgba(216,27,122,.22)}
+  .holiday-date{font-size:12px;color:var(--rose-deep);font-weight:700;margin-bottom:4px}
+  .holiday-name{font-size:16px;font-weight:600;margin-bottom:4px}
+  .holiday-name .heart{display:inline-block;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+  .holiday-desc{font-size:13px;color:var(--muted);line-height:1.45}
+  .mtag{display:inline-block;background:#f3e3ff;color:#7a4fd0;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+  .empty{text-align:center;color:var(--muted);padding:44px 20px;font-size:14px}
+  .fab{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--rose),var(--magenta));color:#fff;border:none;padding:15px 28px;border-radius:30px;font-size:15px;font-weight:700;box-shadow:0 10px 30px rgba(216,27,122,.35);cursor:pointer;width:calc(100% - 32px);max-width:360px;display:none;transition:transform .15s,opacity .2s;z-index:2}
+  .fab:active{transform:translateX(-50%) scale(.97)}
+  .fab.busy{opacity:.7;pointer-events:none}
+  .hint{display:none;position:fixed;bottom:82px;left:16px;right:16px;background:var(--surface);border:2px solid var(--rose-deep);border-radius:14px;padding:10px 14px;font-size:13px;text-align:center;z-index:2}
 </style>
 </head>
 <body>
-  <h1>🌸 Календарь праздников</h1>
-  <p class="subtitle">Нажми на праздник — бот подберёт материал</p>
-  <div class="month-nav" id="monthNav"></div>
-  <div id="list"></div>
+  <span class="note" style="top:8%;left:6%">♪</span>
+  <span class="note" style="top:22%;right:8%;animation-delay:-3s;font-size:44px">♫</span>
+  <span class="note" style="top:55%;left:4%;animation-delay:-6s">♩</span>
+  <span class="note" style="top:74%;right:5%;animation-delay:-9s;font-size:40px">♬</span>
+  <header>
+    <span class="badge">ДЕТСКИЙ САД · МУЗЫКА</span>
+    <h1>🌸 Календарь праздников</h1>
+    <p class="subtitle">Выбери праздник — бот подберёт песни, игры и танцы</p>
+    <input class="search" id="q" type="search" placeholder="🔍 Найти праздник…">
+  </header>
+  <main>
+    <div class="month-nav" id="monthNav"></div>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </main>
   <div class="hint" id="hint"></div>
   <button class="fab" id="pickBtn">💖 Подобрать материал</button>
+
+<script>
+  window.__tgStub = {
+    ready:function(){}, expand:function(){}, close:function(){ try{window.close()}catch(e){} },
+    openTelegramLink:function(u){ location.href = u; },
+    sendData:function(){}, setHeaderColor:function(){}, setBackgroundColor:function(){},
+    initData:""
+  };
+</script>
+<script async src="https://telegram.org/js/telegram-web-app.js" onload="window.__tgReady && window.__tgReady()"></script>
 <script>
 const HOLIDAYS = [
   {m:1, d:"1 января", n:"Новый год", desc:"Главный зимний праздник, ёлка, Дед Мороз"},
@@ -57,53 +111,86 @@ const HOLIDAYS = [
   {m:12, d:"декабрь", n:"Новогодний утренник", desc:"Ёлка, хоровод, подарки"}
 ];
 const MONTHS = ["","Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const BOT = new URLSearchParams(location.search).get("bot") || "muzruk_helper_bot";
+let tg = (window.Telegram && window.Telegram.WebApp) || window.__tgStub;
+window.__tgReady = function(){
+  if (window.Telegram && window.Telegram.WebApp) {
+    tg = window.Telegram.WebApp;
+    try { tg.ready(); tg.expand(); tg.setHeaderColor("#fff0f3"); tg.setBackgroundColor("#fff0f3"); } catch(e){}
+  }
+};
+try { tg.ready(); tg.expand(); } catch(e){}
+function buzz(s){ try { tg.HapticFeedback && tg.HapticFeedback.impactOccurred(s || "light"); } catch(e){} }
+
 let currentMonth = new Date().getMonth() + 1;
 let selected = null;
-const BOT = new URLSearchParams(location.search).get("bot") || "";
-const tg = window.Telegram.WebApp;
-tg.ready(); tg.expand();
-try { tg.setHeaderColor("#fff0f3"); tg.setBackgroundColor("#fff0f3"); } catch(e){}
+let query = "";
 
-function renderMonths() {
+function plural(n){
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return "праздник";
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return "праздника";
+  return "праздников";
+}
+function renderMonths(){
   const nav = document.getElementById("monthNav");
   nav.innerHTML = "";
+  const now = new Date().getMonth() + 1;
   for (let i = 1; i <= 12; i++) {
     const b = document.createElement("button");
-    b.className = "month-btn" + (i === currentMonth ? " active" : "");
+    b.className = "month-btn" + (i === currentMonth && !query ? " active" : "") + (i === now ? " now" : "");
     b.textContent = MONTHS[i];
-    b.onclick = () => { currentMonth = i; selected = null; update(); };
+    b.onclick = function(){ currentMonth = i; query = ""; document.getElementById("q").value = ""; selected = null; buzz(); update(); };
     nav.appendChild(b);
   }
 }
-function renderList() {
+function renderList(){
   const list = document.getElementById("list");
-  const items = HOLIDAYS.filter(h => h.m === currentMonth);
-  if (!items.length) { list.innerHTML = '<div class="empty">В этом месяце нет праздников 🌷</div>'; return; }
-  list.innerHTML = items.map(h => '<div class="holiday-card ' + (selected===h.n?'selected':'') + '" data-n="' + h.n + '"><div class="holiday-date">' + h.d + '</div><div class="holiday-name">' + (selected===h.n?'💖 ':'') + h.n + '</div><div class="holiday-desc">' + h.desc + '</div></div>').join("");
-  list.querySelectorAll(".holiday-card").forEach(c => { c.onclick = () => { selected = c.dataset.n; update(); }; });
+  const items = query
+    ? HOLIDAYS.filter(h => h.n.toLowerCase().includes(query))
+    : HOLIDAYS.filter(h => h.m === currentMonth);
+  document.getElementById("count").textContent = query
+    ? "Найдено: " + items.length + " " + plural(items.length)
+    : MONTHS[currentMonth] + ": " + items.length + " " + plural(items.length);
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">Ничего не нашлось 🌷<br>Попробуй другой месяц или запрос</div>';
+    return;
+  }
+  list.innerHTML = items.map(function(h, idx){
+    const sel = selected === h.n;
+    return '<div class="holiday-card' + (sel ? ' selected' : '') + '" data-n="' + h.n + '" style="animation-delay:' + (idx * 60) + 'ms">' +
+      '<div class="holiday-date">' + h.d + (query ? '<span class="mtag">' + MONTHS[h.m] + '</span>' : '') + '</div>' +
+      '<div class="holiday-name">' + (sel ? '<span class="heart">💖</span> ' : '') + h.n + '</div>' +
+      '<div class="holiday-desc">' + h.desc + '</div></div>';
+  }).join("");
+  list.querySelectorAll(".holiday-card").forEach(function(c){
+    c.onclick = function(){ selected = c.dataset.n; buzz(); update(); };
+  });
 }
-function update() {
+function update(){
   renderMonths(); renderList();
   const btn = document.getElementById("pickBtn");
-  if (selected) { btn.style.display = "block"; btn.textContent = "💖 Подобрать: " + selected; }
+  if (selected) { btn.style.display = "block"; btn.classList.remove("busy"); btn.textContent = "💖 Подобрать: " + selected; }
   else btn.style.display = "none";
 }
-document.getElementById("pickBtn").onclick = function() {
+document.getElementById("q").oninput = function(){
+  query = this.value.trim().toLowerCase();
+  selected = null;
+  update();
+};
+document.getElementById("pickBtn").onclick = function(){
   if (!selected) return;
   const i = HOLIDAYS.findIndex(h => h.n === selected);
-  const hint = document.getElementById("hint");
-  if (BOT) {
-    this.textContent = "⏳ Открываю бота...";
+  const btn = this;
+  btn.classList.add("busy");
+  btn.textContent = "⏳ Открываю бота...";
+  buzz("medium");
+  try {
     tg.openTelegramLink("https://t.me/" + BOT + "?start=hol_" + i);
-    setTimeout(() => tg.close(), 800);
-  } else if (tg.initData && tg.initData.length > 0) {
-    this.textContent = "⏳ Отправляю...";
-    tg.sendData(selected);
-    setTimeout(() => tg.close(), 800);
-  } else {
-    hint.textContent = "⚠️ Открой календарь кнопкой из свежего меню бота: /start → 🗓 Календарь праздников";
-    hint.style.display = "block";
+  } catch(e) {
+    location.href = "https://t.me/" + BOT + "?start=hol_" + i;
   }
+  setTimeout(function(){ try { tg.close(); } catch(e){} }, 900);
 };
 update();
 </script>
